@@ -65,7 +65,8 @@ ART = {
 TITLE = stem("M4 66Q50 74 96 52T204 40", 7) + stem("M62 69Q78 92 104 94M120 46Q130 22 154 14", 5) + "".join(leaf(x, y, a, s, c) for x, y, a, s, c in (
     (30, 69, -60, 1, L), (46, 71, 50, .95, G), (76, 62, -80, 1.1, G), (104, 94, 8, 1.1, L), (86, 89, 70, .8, G), (106, 48, 45, 1, G), (133, 26, -120, .9, G), (154, 14, -20, 1.1, L), (150, 40, 55, 1, L), (172, 38, -65, 1, G), (204, 40, -10, 1.1, G))) + dots([(140, 43), (94, 53)], 4.5, O)
 
-for name, body in [*ART.items(), ("branch", TITLE)]:
-    w = 240 if name == "branch" else 100
-    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{'0 -12 240 122' if w > 100 else '-6 -6 112 112'}">{body}</svg>'
-    subprocess.run(["rsvg-convert", "-w", str(w * 6), "-o", OUT / f"art_{name}.png"], input=svg.encode(), check=True)
+if __name__ == "__main__":
+    for name, body in [*ART.items(), ("branch", TITLE)]:
+        w = 240 if name == "branch" else 100
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{'0 -12 240 122' if w > 100 else '-6 -6 112 112'}">{body}</svg>'
+        subprocess.run(["rsvg-convert", "-w", str(w * 6), "-o", OUT / f"art_{name}.png"], input=svg.encode(), check=True)
