@@ -1,4 +1,7 @@
-"""512x512 tek görüntüde süreler (3 tekrarın ortancası)."""
+"""512x512 tek görüntüde süreler (3 tekrarın ortancası).
+
+data/test/ içinde cameraman ve boat görüntüleri gerekir (repoda yok).
+"""
 import time
 
 import numpy as np

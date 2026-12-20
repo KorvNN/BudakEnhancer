@@ -1,9 +1,23 @@
+# Python
 .venv/
 __pycache__/
 .pytest_cache/
-# Geçen yılın projesi: sadece referans, bizim repoya girmez
-Image Processing Project/
-# Yarıda kalan deneyin ara kaydı
-results/*/partial.jsonl
-data/kodak24/
+
+# Ofis programlarının kilit dosyaları
 .~lock.*#
+
+# Geçen yılın projesi ve ondan gelen eski test seti
+Image Processing Project/
+data/test/
+results/test/
+
+# Kullanılmayan veri ve yarıda kalan deney kaydı
+data/kodak24/
+results/*/partial.jsonl
+
+# Türkçe grafik kopyaları (experiments/figures.py üretir)
+figures/tr/
+
+# Sunumun ara dosyaları: repoda sadece bitmiş sunum durur
+presentation/*
+!presentation/Budak.pptx

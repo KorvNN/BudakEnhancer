@@ -42,9 +42,9 @@ BSD68: makalelerde kullanılan 68 gri doğal fotoğraf. Ortalama PSNR (dB, yüks
 - **Adımların katkısı (σ=25):** tek filtre 27.68, iki filtre 28.20, üç filtre 28.27 dB.
 - **Tekrarlı doldurmanın katkısı (%30 tuz-biber):** 32.23'ten 34.38 dB'e.
 
-Görseller: `figures/tr/` ve `figures/en/` (`experiments/figures.py` çizer).
+Görseller: `figures/en/`. Türkçeleri repoda yok, `experiments/figures.py` ikisini de çizer.
 
-Tam tablo: `results/bsd68/summary.md`. Eski 10 standart görüntü: `results/test/summary.md`.
+Tam tablo: `results/bsd68/summary.md`.
 
 ## Zayıf yanlar (raporda saklamayacağız)
 - **Sadece Gaussian'da BM3D'nin gerisinde:** σ=10-25 arasında 0.09-0.53 dB.
