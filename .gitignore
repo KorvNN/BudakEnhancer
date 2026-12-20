@@ -3,3 +3,6 @@ __pycache__/
 .pytest_cache/
 # Geçen yılın projesi: sadece referans, bizim repoya girmez
 Image Processing Project/
+# Yarıda kalan deneyin ara kaydı
+results/*/partial.jsonl
+data/kodak24/

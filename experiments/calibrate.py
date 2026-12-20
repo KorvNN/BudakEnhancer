@@ -23,9 +23,8 @@ def job(a):
     no_dct = min((n for n in r.nodes if not any("dct" in q for q in n.path)), key=lambda n: n.score)
     return dict(image=name, p=p, sigma=s, p_hat=round(r.impulse_ratio, 4), sigma_hat=round(r.sigma, 2),
                 noisy=round(psnr(img, y), 2), ours=round(psnr(img, r.image), 2),
-                single=round(psnr(img, r.single), 2), no_dct=round(psnr(img, no_dct.output), 2), oracle=round(ps[best], 2),
-                path=">".join(r.path), oracle_path=">".join(r.nodes[best].path), est=round(r.score, 1),
-                mse=round(255**2 / 10 ** (psnr(img, r.image) / 10), 1), sec=round(dt, 1))
+                no_dct=round(psnr(img, no_dct.output), 2), oracle=round(ps[best], 2),
+                path=">".join(r.path), oracle_path=">".join(r.nodes[best].path), sec=round(dt, 1))
 
 
 if __name__ == "__main__":

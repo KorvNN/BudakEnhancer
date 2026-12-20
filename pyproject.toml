@@ -7,6 +7,9 @@ dependencies = ["numpy", "opencv-python-headless", "scikit-image", "matplotlib"]
 
 [dependency-groups]
 dev = ["pytest"]
+experiments = [
+    "bm3d>=4.0.3",
+]
 
 [build-system]
 requires = ["hatchling"]

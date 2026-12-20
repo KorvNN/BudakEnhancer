@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from budak import Config, denoise
+from budak import denoise
 from budak.analysis import analyse, fill_from_healthy
 from budak.clipping import undo_mean_shift, visible_sigma
 from budak.filters import dct_filter, nlm
@@ -114,17 +114,6 @@ def test_impulses_found_under_gaussian(scene):
     y = salt_pepper(gaussian(scene, 25, rng), 0.3, rng)
     assert analyse(y)[0].mean() == pytest.approx(0.3, abs=0.03)
     assert analyse(gaussian(scene, 25, rng))[0].mean() < 0.005
-
-
-@pytest.mark.parametrize("p,s", [(0, 20), (0.4, 0), (0.2, 20)])
-def test_blend_score_not_worse_than_single(scene, p, s):
-    rng = np.random.default_rng(8)
-    y = gaussian(scene, s, rng) if s else scene
-    y = salt_pepper(y, p, rng) if p else y
-    mixed, single = denoise(y), denoise(y, Config(blend=1))
-    assert mixed.score <= single.score
-    assert np.array_equal(mixed.single, single.image)
-    assert sum(mixed.mix.values()) == pytest.approx(1) and min(mixed.mix.values()) >= 0
 
 
 def test_clipping_tables_match_simulation():

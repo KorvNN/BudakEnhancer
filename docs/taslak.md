@@ -10,40 +10,46 @@ Tek bir en iyi filtre yok: median tuz-biberde, NLM Gaussian'da iyi. NLM de ancak
 4. **Puan:** Temiz orijinali görmeden tahmin edilen hata (MSE).
    - Gaussian için SURE formülü.
    - Tuz-biber için sağlam piksellerin %5'ini saklayıp geri tahmin ettirme.
-5. **Bitiriş:** En iyi 5 dalın ağırlıklı ortalamasını al. Kırpma yüzünden açılan karanlık ve koyulaşan aydınlık yerleri düzelt.
+5. **Bitiriş:** En düşük puanlı dalı seç. Kırpma yüzünden açılan karanlık ve koyulaşan aydınlık yerleri düzelt.
 
 ## Katkımız ne, ne değil?
 - Switching filtre, NLM, SURE ve σ tahmini literatürde var. Bunları biz bulmadık.
 - Bizim yaptığımız: hepsini kendi kararını veren tek bir layer'da birleştirmek ve her parçanın katkısını ölçmek.
 
-## İlk sonuçlar (ilk sürüm, yenilenecek)
-10 test görüntüsü, 2 farklı rastgele gürültü, ortalama PSNR (dB, yüksek iyi).
+## Sonuçlar
+BSD68: makalelerde kullanılan 68 gri doğal fotoğraf. Ortalama PSNR (dB, yüksek iyi). Parametreler ayrı 13 görüntüde seçildi.
 
-| Gürültü | Gürültülü | Bizim layer | En iyi rakip |
-|---|---|---|---|
-| Tuz-biber %5 | 18.33 | **41.38** | 35.64 (adaptive median) |
-| Tuz-biber %30 | 10.55 | **34.28** | 30.66 (adaptive median) |
-| Tuz-biber %70 | 6.86 | **28.44** | 23.48 (adaptive median) |
-| Tuz-biber %90 | 5.78 | **24.47** | 12.15 (mean) |
-| Gaussian σ=10 | 28.16 | **33.61** | 32.54 (NLM*) |
-| Gaussian σ=25 | 20.33 | **29.37** | 27.97 (NLM*) |
-| Gaussian σ=50 | 14.71 | **25.93** | 24.04 (NLM*) |
-| %10 + σ=15 | 14.88 | **31.21** | 29.12 (adaptive median + NLM*) |
-| %30 + σ=25 | 10.24 | 26.42 | 26.43 (adaptive median + NLM*) |
+| Gürültü | Gürültülü | Budak | En iyi rakip | Budak kaç görüntüde önde |
+|---|---|---|---|---|
+| Tuz-biber %5 | 18.09 | **43.84** | 39.35 (inpainting) | 68/68 |
+| Tuz-biber %10 | 15.11 | **40.49** | 36.02 (inpainting) | 68/68 |
+| Tuz-biber %30 | 10.32 | **34.38** | 30.25 (inpainting) | 68/68 |
+| Tuz-biber %50 | 8.10 | **30.77** | 27.48 (inpainting) | 68/68 |
+| Tuz-biber %70 | 6.64 | **27.60** | 25.41 (inpainting) | 68/68 |
+| Tuz-biber %90 | 5.55 | **23.45** | 23.05 (inpainting) | 54/68 |
+| %10 + σ=15 | 14.68 | **29.91** | 28.69 (adaptive median + BM3D*) | 68/68 |
+| %30 + σ=25 | 10.03 | **26.49** | 25.83 (adaptive median + BM3D*) | 67/68 |
+| Gaussian σ=10 | 28.25 | 32.75 | **33.28** (BM3D*) | 6/68 |
+| Gaussian σ=15 | 24.79 | 30.73 | **31.03** (BM3D*) | 10/68 |
+| Gaussian σ=25 | 20.48 | 28.27 | **28.36** (BM3D*) | 14/68 |
+| Gaussian σ=50 | 14.92 | **25.18** | 24.89 (BM3D*) | 42/68 |
 
-\* Bu rakiplere gerçek σ'yı biz verdik (h=σ), bizim layer kendisi ölçtü. h ayrıca optimize edilmedi.
+\* Gerçek σ bu rakiplere elden verildi, Budak kendisi ölçtü. σ=50'deki üstünlükte kırpma düzeltmesinin payı var; BM3D'de böyle bir adım yok.
 
-**Dal seçimi:** σ=25'te seçilen dal 29.37 dB, denenen dalların gerçek en iyisi 29.38 dB.
+- **SSIM:** Tuz-biber ve karışıkta Budak, Gaussian'ın dört seviyesinde de BM3D ortalamada önde (σ=50'de 0.665'e karşı 0.671).
+- **Ders filtreleri:** Butterworth low-pass, en iyi kesme frekansı orijinale bakılarak seçildiği halde σ=25'te 26.47 dB.
+- **Dal seçimi:** σ=25'te seçilen dal 28.27, denenen dalların gerçek en iyisi 28.30 dB.
+- **Adımların katkısı (σ=25):** tek filtre 27.68, iki filtre 28.20, üç filtre 28.27 dB.
+- **Tekrarlı doldurmanın katkısı (%30 tuz-biber):** 32.23'ten 34.38 dB'e.
 
-**Adımların katkısı (σ=25):** tek filtre 28.88, iki filtre 29.19, üç filtre 29.37 dB.
+Tam tablo: `results/bsd68/summary.md`. Eski 10 standart görüntü: `results/test/summary.md`.
 
 ## Zayıf yanlar (raporda saklamayacağız)
-- **Bazı temiz görüntülere dokunuyor.** İlk sürüm 10 temiz görüntünün 4'ünü gürültülü sandı. Doku kontrolü ekledik: baboon düzeldi, barbara, boat ve peppers (σ≈3.6-3.9) kaldı. Bu üçünde fotoğrafın kendi kumlanması ölçülüyor olabilir, kanıtlamadık. Hafif tuz-biberde de puan kaybettiriyor: %5'te sadece onarım yapsaydı 42.57 dB alacaktı.
-- **Doku kontrolünün bedeli var:** Dokulu bir görüntüdeki gerçek ama çok hafif gürültüyü (σ≈3-5) bazen temizlemiyor.
-- **Ağır karışık gürültüde** (%30 + σ=25) rakiple berabere.
-- **3 dal açık tutmanın kazancı küçük:** tek dalla 29.26, üç dalla 29.37 dB (σ=25).
-- **Yavaş:** Gaussian'lı 512x512 görüntü yaklaşık 5 sn.
-- Daha güçlü bir yöntemle (BM3D, derin öğrenme) henüz karşılaştırılmadı.
+- **Sadece Gaussian'da BM3D'nin gerisinde:** σ=10-25 arasında 0.09-0.53 dB.
+- **Kaliteli ama yavaş:** 512x512 görüntü Gaussian'da 4.4, tuz-biberde 4.5-15, karışıkta 12 sn. BM3D 2.4 sn, median 0.0001 sn. Canlı videoda kullanılamaz, tek tek fotoğraflar için uygundur.
+- **Hafif gürültüyle doku karışabiliyor:** σ=10'da 68 görüntünün 3'ünde gürültüyü doku sanıp hiç temizlemedi. Tersine, eski ve kumlu görüntülerde (barbara, boat, peppers) temiz hali gürültülü sanıyor. BSD68'in temiz görüntülerinde bu hiç olmadı (0/68).
+- **3 dal açık tutmanın kazancı küçük:** 0.1 dB'in altında. En iyi 5 dalı karıştırmayı da denedik; en fazla 0.06 dB kazandırdığı için çıkardık.
+- **Gerçek kamera gürültüsünde denenmedi.** Gürültünün hepsi yapay.
 
 ## Kalan işler
 - [x] Doku kontrolü: eşik 13 ayar görüntüsünde seçildi (`experiments/tune_texture.py`)
@@ -55,6 +61,6 @@ Tek bir en iyi filtre yok: median tuz-biberde, NLM Gaussian'da iyi. NLM de ancak
 1. Problem: tek en iyi filtre yok
 2. Layer şeması: analiz, onarım, ağaç, puan
 3. Orijinali görmeden nasıl puanlıyoruz
-4. Sonuçlar: şiddet, parlaklık, görüntü içeriği
+4. Sonuçlar: BSD68'de rakiplerle karşılaştırma
 5. Her adım ne kazandırdı
-6. Zayıf yanlar
+6. Zayıf yanlar: yavaşlık ve nerede kullanılır, nerede kullanılmaz

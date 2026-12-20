@@ -7,7 +7,8 @@ Yöntem, sonuçlar ve bilinen zayıf yanlar: [docs/taslak.md](docs/taslak.md)
 ```bash
 uv sync
 uv run pytest                            # testler
-uv run python experiments/benchmark.py   # ana deney (~12 dk), çıktısı results/
+uv run python experiments/benchmark.py bsd68   # ana deney (~45 dk), çıktısı results/bsd68/
+uv run python experiments/summarize.py bsd68   # özet tablo
 ```
 
 ```python
@@ -19,4 +20,4 @@ cv2.imwrite("temiz.png", sonuc.image)
 print(sonuc.path, sonuc.sigma, sonuc.impulse_ratio)
 ```
 
-Kod: `analysis.py` (analiz ve onarım), `filters.py` (dallar), `tree.py` (puan ve arama), `baselines.py` (rakipler), `noise.py` (gürültü modelleri).
+Kod: `analysis.py` (analiz ve onarım), `filters.py` (dallar), `tree.py` (puan ve arama), `clipping.py` (kırpma düzeltmesi), `baselines.py` (rakipler), `noise.py` (gürültü modelleri).

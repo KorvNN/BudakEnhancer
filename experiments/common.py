@@ -14,8 +14,8 @@ CALIB = ["astronaut", "chelsea", "coffee", "brick", "grass", "gravel", "moon", "
          "rocket", "retina", "hubble_deep_field", "ihc"]
 
 
-def test_images():
-    return {p.stem: cv2.imread(str(p), 0) for p in sorted((ROOT / "data/test").iterdir())}
+def test_images(dataset="test"):
+    return {p.stem: cv2.imread(str(p), 0) for p in sorted((ROOT / "data" / dataset).iterdir())}
 
 
 def calib_images():
