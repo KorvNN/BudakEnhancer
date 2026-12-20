@@ -58,7 +58,7 @@ Tam tablo: `results/bsd68/summary.md`.
 - [x] Doku kontrolü: eşik 13 ayar görüntüsünde seçildi (`experiments/tune_texture.py`)
 - [x] Grafikler (`figures/`)
 - [ ] README ve rapor
-- [x] Sunum: `presentation/Budak.pptx` (İngilizce, 22 slayt)
+- [x] Sunum: `presentation/Budak.pptx` (İngilizce, 24 slayt)
 
 ## Sunum akışı
 1. Problem: tek en iyi filtre yok
