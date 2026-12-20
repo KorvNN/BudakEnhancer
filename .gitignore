@@ -1,0 +1,5 @@
+.venv/
+__pycache__/
+.pytest_cache/
+# Geçen yılın projesi: sadece referans, bizim repoya girmez
+Image Processing Project/

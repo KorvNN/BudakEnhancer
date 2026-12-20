@@ -1,0 +1,16 @@
+[project]
+name = "budak"
+version = "0.1.0"
+description = "Gürültüyü analiz edip filtre zincirini ağaç aramasıyla seçen görüntü iyileştirme layer'ı"
+requires-python = ">=3.11"
+dependencies = ["numpy", "opencv-python-headless", "scikit-image", "matplotlib"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/budak"]
