@@ -6,3 +6,4 @@ Image Processing Project/
 # Yarıda kalan deneyin ara kaydı
 results/*/partial.jsonl
 data/kodak24/
+.~lock.*#

@@ -56,9 +56,9 @@ Tam tablo: `results/bsd68/summary.md`. Eski 10 standart görüntü: `results/tes
 
 ## Kalan işler
 - [x] Doku kontrolü: eşik 13 ayar görüntüsünde seçildi (`experiments/tune_texture.py`)
-- [ ] Grafikler: PSNR - gürültü şiddeti, tahmini hata - gerçek hata, adım adım katkı
+- [x] Grafikler (`figures/`)
 - [ ] README ve rapor
-- [ ] Sunum
+- [x] Sunum: `presentation/Budak.pptx` (İngilizce, 22 slayt)
 
 ## Sunum akışı
 1. Problem: tek en iyi filtre yok
