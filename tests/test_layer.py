@@ -2,9 +2,10 @@ import cv2
 import numpy as np
 import pytest
 
-from budak import denoise
+from budak import Config, denoise
 from budak.analysis import analyse, fill_from_healthy
-from budak.filters import nlm
+from budak.clipping import undo_mean_shift, visible_sigma
+from budak.filters import dct_filter, nlm
 from budak.noise import gaussian, salt_pepper
 
 
@@ -91,3 +92,44 @@ def test_fast_nlm_matches_definition():
 def test_rejects_color():
     with pytest.raises(ValueError):
         denoise(np.zeros((5, 5, 3), np.uint8))
+
+
+def test_texture_is_not_noise():
+    rng = np.random.default_rng(5)
+    tex = cv2.GaussianBlur(rng.normal(0, 60, (256, 256)), (0, 0), 0.8)
+    clean = np.clip(128 + tex, 1, 254).astype(np.uint8)
+    r = denoise(clean)
+    assert r.sigma == 0 and np.array_equal(r.image, clean)
+    assert analyse(gaussian(clean, 40, rng))[1] > 30  # gerçek gürültü hâlâ görülüyor
+
+
+def test_dct_with_unit_gain_is_identity():
+    x = np.random.default_rng(6).uniform(0, 255, (40, 50)).astype(np.float32)
+    assert np.allclose(dct_filter(x, lambda c, u, v: np.ones_like(c)), x, atol=0.01)
+
+
+def test_impulses_found_under_gaussian(scene):
+    rng = np.random.default_rng(7)
+    scene = np.maximum(scene, 60)
+    y = salt_pepper(gaussian(scene, 25, rng), 0.3, rng)
+    assert analyse(y)[0].mean() == pytest.approx(0.3, abs=0.03)
+    assert analyse(gaussian(scene, 25, rng))[0].mean() < 0.005
+
+
+@pytest.mark.parametrize("p,s", [(0, 20), (0.4, 0), (0.2, 20)])
+def test_blend_score_not_worse_than_single(scene, p, s):
+    rng = np.random.default_rng(8)
+    y = gaussian(scene, s, rng) if s else scene
+    y = salt_pepper(y, p, rng) if p else y
+    mixed, single = denoise(y), denoise(y, Config(blend=1))
+    assert mixed.score <= single.score
+    assert np.array_equal(mixed.single, single.image)
+    assert sum(mixed.mix.values()) == pytest.approx(1) and min(mixed.mix.values()) >= 0
+
+
+def test_clipping_tables_match_simulation():
+    rng = np.random.default_rng(9)
+    for x in (0, 20, 128, 240):
+        y = np.clip(x + rng.normal(0, 50, 400_000), 0, 255)
+        assert visible_sigma(y.mean(), 50) == pytest.approx(y.std(), abs=0.3)
+        assert undo_mean_shift(y.mean(), 50) == pytest.approx(x, abs=0.5)

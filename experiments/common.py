@@ -10,7 +10,8 @@ import skimage
 cv2.setNumThreads(1)
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
-CALIB = ["astronaut", "chelsea", "coffee", "brick", "grass", "gravel", "moon", "coins", "motorcycle_left"]
+CALIB = ["astronaut", "chelsea", "coffee", "brick", "grass", "gravel", "moon", "coins", "motorcycle_left",
+         "rocket", "retina", "hubble_deep_field", "ihc"]
 
 
 def test_images():
@@ -18,9 +19,14 @@ def test_images():
 
 
 def calib_images():
-    """Parametre ayarı için; test setiyle kesişmez."""
-    d = Path(skimage.__file__).parent / "data"
-    return {n: cv2.imread(str(d / f"{n}.png"), 0) for n in CALIB}
+    """Parametre ayarı için; test setiyle kesişmez. En fazla 512x512 orta kesit."""
+    out = {}
+    for n in CALIB:
+        path = next((Path(skimage.__file__).parent / "data").glob(f"{n}.*"))
+        img = cv2.imread(str(path), 0)
+        y, x = (max(s - 512, 0) // 2 for s in img.shape)
+        out[n] = img[y : y + 512, x : x + 512]
+    return out
 
 
 def rng_for(*key):

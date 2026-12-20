@@ -40,6 +40,83 @@ def nlm(source, guide, h, noise_var=0.0, patch=7, search=15):
     return (acc + best * source) / (total + best)
 
 
+def _dct_basis(n=8):
+    k, x = np.mgrid[0:n, 0:n]
+    basis = np.cos(np.pi * (2 * x + 1) * k / (2 * n)) * np.sqrt(2 / n)
+    basis[0] /= np.sqrt(2)
+    return basis.astype(np.float32)
+
+
+def dct_filter(source, gain, n=8):
+    """Her pikselde n x n DCT: frekans katsayılarını `gain` ile ölçekle, örtüşen blokları ortala.
+
+    gain(c, u, v): (u, v) frekansının katsayı haritası için 0-1 arası çarpan.
+    Az katsayı tutan (düz) bloklara daha çok ağırlık verilir.
+    """
+    basis = _dct_basis(n)
+    pad = n
+    src = cv2.copyMakeBorder(source, pad, pad, pad, pad, cv2.BORDER_REFLECT)
+    fwd, inv = (n // 2, n // 2), (n - 1 - n // 2, n - 1 - n // 2)
+    kept, energy = [], np.zeros_like(src)
+    for u in range(n):
+        for v in range(n):
+            c = cv2.sepFilter2D(src, cv2.CV_32F, basis[v], basis[u], anchor=fwd)
+            g = gain(c, u, v)
+            kept.append(cv2.multiply(c, g))
+            cv2.accumulateSquare(g, energy)
+    weight = 1 / np.maximum(energy, 1)
+    out = np.zeros_like(src)
+    for i, c in enumerate(kept):
+        u, v = divmod(i, n)
+        out += cv2.sepFilter2D(c * weight, cv2.CV_32F, basis[v][::-1], basis[u][::-1], anchor=inv)
+    norm = cv2.boxFilter(weight, cv2.CV_32F, (n, n), anchor=inv, normalize=False)
+    return (out / norm)[pad:-pad, pad:-pad]
+
+
+def _soft_gain(t):
+    # Küçük katsayı gürültü, büyük katsayı detay. Geçiş Butterworth gibi yumuşak:
+    # sert eşik türevsiz olduğu için SURE puanını yanıltır.
+    def gain(c, u, v):
+        if u == v == 0:
+            return np.ones_like(c)
+        r2 = cv2.multiply(c, c, scale=1 / t**2)
+        r4 = cv2.multiply(r2, r2)
+        return cv2.divide(r4, r4 + 1)
+
+    return gain
+
+
+def _dct(k):
+    return lambda x, y, m, s: dct_filter(x, _soft_gain(k * s))
+
+
+def _refill_dct(start, rounds, stop=2.0):
+    """Bozuk pikselleri tekrar tekrar tahmin et: DCT ile temizle, sadece maskedekileri güncelle.
+
+    Eşik her turda düşer: önce kaba yapı, sonra ince detay oturur. Sağlam piksel değişmez.
+    """
+
+    def f(x, y, m, s):
+        for t in np.geomspace(start, stop, rounds):
+            x = np.where(m, dct_filter(x, _soft_gain(max(float(t), 2.5 * s))), x)
+        return x
+
+    return f
+
+
+def _dct_wiener(x, y, m, s):
+    # İkinci tur: temizlenmiş x'in spektrumu sinyal tahmini, filtre ORİJİNAL gürültülü y'ye uygulanır.
+    basis, n = _dct_basis(), 8
+    pilot = cv2.copyMakeBorder(x, n, n, n, n, cv2.BORDER_REFLECT)
+
+    def gain(c, u, v):
+        p2 = cv2.sepFilter2D(pilot, cv2.CV_32F, basis[v], basis[u], anchor=(n // 2, n // 2))
+        p2 = cv2.multiply(p2, p2)
+        return cv2.divide(p2, p2 + s * s)
+
+    return dct_filter(y, gain)
+
+
 def _nlm(k):
     return lambda x, y, m, s: nlm(x, x, k * s, s * s)
 
@@ -86,17 +163,20 @@ GAUSS_FIRST = {
     "nlm(0.4)": _nlm(0.4),
     "nlm(0.6)": _nlm(0.6),
     "nlm(0.8)": _nlm(0.8),
+    "dct": _dct(2.5),
     "bilateral": _bilateral(2.5),
     "gaussian": _gaussian(0.8),
 }
 GAUSS_NEXT = {
     "nlm_guided(0.3)": _nlm_guided(0.3),
     "nlm_guided(0.5)": _nlm_guided(0.5),
+    "dct_wiener": _dct_wiener,
     "detail(0.3)": _detail(0.3),
     "detail(0.6)": _detail(0.6),
     "flat_smooth": _flat_smooth,
 }
 IMPULSE_NEXT = {
+    "refill_dct": _refill_dct(40, 25),
     "filled_median": _smooth_filled("median"),
     "filled_bilateral": _smooth_filled("bilateral"),
 }

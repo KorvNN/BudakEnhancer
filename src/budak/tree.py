@@ -6,6 +6,7 @@ import numpy as np
 
 from . import filters
 from .analysis import analyse, fill_from_healthy
+from .clipping import undo_mean_shift
 
 ROOT = "switching"
 
@@ -17,6 +18,9 @@ class Config:
     min_gain: float = 0.01  # çocuğun ebeveynden en az ne kadar iyi olması gerektiği
     threshold: float = 20.0
     min_sigma: float = 3.0
+    max_texture: float = 1.25  # üstü doku sayılır (experiments/tune_texture.py)
+    blend: int = 5  # sonunda karıştırılacak en iyi dal sayısı (1: karıştırma)
+    clip_shift: bool = True  # sonda kırpmanın parlaklık kaymasını geri al
     holdout: float = 0.05
     seed: int = 0
 
@@ -35,11 +39,13 @@ class Node:
 @dataclass
 class Result:
     image: np.ndarray
-    path: tuple
+    path: tuple  # en iyi tek dal
     score: float
     sigma: float
     impulse_ratio: float
     nodes: list = field(repr=False)  # denenen bütün dallar
+    single: np.ndarray = field(repr=False)  # karıştırmadan önce, en iyi tek dalın çıktısı
+    mix: dict = field(default_factory=dict)  # dal -> ağırlık
 
 
 class _Scorer:
@@ -85,6 +91,37 @@ class _Scorer:
         return float(score)
 
 
+    def blend(self, nodes):
+        """Puanı (tahmini MSE) en küçük yapan ağırlıklı ortalama. Ağırlıklar >= 0, toplamı 1.
+
+        Puan ağırlıkların karesel fonksiyonu olduğu için çözüm tek bir doğrusal denklemdir.
+        """
+        ok, s2 = ~self.mask, self.sigma**2
+        res = np.stack([(self.y - n.images[0])[ok] for n in nodes]).astype(np.float64)
+        quad = (1 - self.p) * res @ res.T / max(res.shape[1], 1)
+        lin = np.zeros(len(nodes))
+        if self.probe is not None:
+            probe = self.probe[ok]
+            lin = np.array([np.mean(probe * (n.images[1] - n.images[0])[ok], dtype=np.float64) for n in nodes])
+            lin *= (1 - self.p) * s2 / self.eps
+        if self.hidden is not None:
+            held = np.stack([(self.y - n.images[-1])[self.hidden] for n in nodes]).astype(np.float64)
+            quad += self.p * held @ held.T / held.shape[1]
+        quad += np.eye(len(nodes)) * 1e-3 * max(np.trace(quad) / len(nodes), 1e-9)
+
+        use = np.arange(len(nodes))
+        while True:
+            k = len(use)
+            kkt = np.ones((k + 1, k + 1))
+            kkt[:k, :k], kkt[k, k] = quad[np.ix_(use, use)], 0
+            w = np.linalg.solve(kkt, np.append(-lin[use], 1))[:k]
+            if k == 1 or w.min() >= 0:
+                break
+            use = np.delete(use, w.argmin())
+        images = [sum(float(a) * nodes[i].images[j] for a, i in zip(w, use)) for j in range(len(self.bases))]
+        return Node(("mix",), self(images), images), {nodes[i].path: float(a) for a, i in zip(w, use)}
+
+
 def _children(node, scorer):
     used = set(node.path)
     options = {}
@@ -105,10 +142,10 @@ def denoise(noisy, cfg=Config()):
     noisy = np.asarray(noisy)
     if noisy.dtype != np.uint8 or noisy.ndim != 2:
         raise ValueError("2 boyutlu uint8 (gri) görüntü bekleniyor")
-    mask, sigma = analyse(noisy, cfg.threshold, cfg.min_sigma)
+    mask, sigma = analyse(noisy, cfg.threshold, cfg.min_sigma, cfg.max_texture)
     if sigma == 0 and not mask.any():
         node = Node((), 0.0, [noisy.astype(np.float32)])
-        return Result(noisy.copy(), (), 0.0, 0.0, 0.0, [node])
+        return Result(noisy.copy(), (), 0.0, 0.0, 0.0, [node], noisy.copy(), {(): 1.0})
 
     scorer = _Scorer(noisy, mask, sigma, cfg)
     root = Node((ROOT,) if mask.any() else (), 0.0, scorer.bases)
@@ -126,4 +163,16 @@ def denoise(noisy, cfg=Config()):
         accepted += alive
         beam = sorted(alive, key=lambda n: n.score)[: cfg.beam]
     best = min(accepted, key=lambda n: n.score)
-    return Result(best.output, best.path, best.score, sigma, float(mask.mean()), nodes)
+    final, mix = best, {best.path: 1.0}
+    if cfg.blend > 1 and len(accepted) > 1:
+        mixed, weights = scorer.blend(sorted(accepted, key=lambda n: n.score)[: cfg.blend])
+        if mixed.score < best.score:
+            final, mix = mixed, weights
+
+    def finish(node):
+        if sigma > 0 and cfg.clip_shift:
+            x = undo_mean_shift(node.images[0], sigma)
+            return np.clip(np.rint(x), 0, 255).astype(np.uint8)
+        return node.output
+
+    return Result(finish(final), best.path, final.score, sigma, float(mask.mean()), nodes, finish(best), mix)
