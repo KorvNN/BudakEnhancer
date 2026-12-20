@@ -42,6 +42,8 @@ BSD68: makalelerde kullanılan 68 gri doğal fotoğraf. Ortalama PSNR (dB, yüks
 - **Adımların katkısı (σ=25):** tek filtre 27.68, iki filtre 28.20, üç filtre 28.27 dB.
 - **Tekrarlı doldurmanın katkısı (%30 tuz-biber):** 32.23'ten 34.38 dB'e.
 
+Görseller: `figures/tr/` ve `figures/en/` (`experiments/figures.py` çizer).
+
 Tam tablo: `results/bsd68/summary.md`. Eski 10 standart görüntü: `results/test/summary.md`.
 
 ## Zayıf yanlar (raporda saklamayacağız)
@@ -49,6 +51,7 @@ Tam tablo: `results/bsd68/summary.md`. Eski 10 standart görüntü: `results/tes
 - **Kaliteli ama yavaş:** 512x512 görüntü Gaussian'da 4.4, tuz-biberde 4.5-15, karışıkta 12 sn. BM3D 2.4 sn, median 0.0001 sn. Canlı videoda kullanılamaz, tek tek fotoğraflar için uygundur.
 - **Hafif gürültüyle doku karışabiliyor:** σ=10'da 68 görüntünün 3'ünde gürültüyü doku sanıp hiç temizlemedi. Tersine, eski ve kumlu görüntülerde (barbara, boat, peppers) temiz hali gürültülü sanıyor. BSD68'in temiz görüntülerinde bu hiç olmadı (0/68).
 - **3 dal açık tutmanın kazancı küçük:** 0.1 dB'in altında. En iyi 5 dalı karıştırmayı da denedik; en fazla 0.06 dB kazandırdığı için çıkardık.
+- **Puan gerçek hataya eşit değil:** Gaussian ve karışıkta hatayı çoğu zaman olduğundan düşük tahmin ediyor, bazen sıfırın altına iniyor. Dalları sıralaması iyi: seçilen dal, denenenlerin en iyisinden ortalama 0.01-0.04 dB geride (rastgele dal yaklaşık 1 dB).
 - **Gerçek kamera gürültüsünde denenmedi.** Gürültünün hepsi yapay.
 
 ## Kalan işler
