@@ -159,6 +159,70 @@ def _smooth_filled(kind):
     return f
 
 
+def _wavelet(k):
+    # Dalgacık katsayılarını yumuşak eşikle küçült (BayesShrink). Sert eşik SURE'u yanıltır.
+    from skimage.restoration import denoise_wavelet
+
+    return lambda x, y, m, s: 255 * denoise_wavelet(x / 255, sigma=k * s / 255, wavelet="db2", mode="soft",
+                                                    method="BayesShrink", rescale_sigma=False).astype(np.float32)
+
+
+def _tv(k):
+    # Total variation (Chambolle, 2004): düz bölgeleri düzler, kenarı korur.
+    from skimage.restoration import denoise_tv_chambolle
+
+    return lambda x, y, m, s: 255 * denoise_tv_chambolle(x / 255, weight=k * s / 255).astype(np.float32)
+
+
+def _butterworth(a, order=2):
+    # Frekans alanında Butterworth alçak geçiren (ders, Week 4-5). Kesme sigma büyüdükçe düşer.
+    def f(x, y, m, s):
+        pad = 32
+        F = np.fft.rfft2(np.pad(x, pad, mode="symmetric"))
+        h, w = (n + 2 * pad for n in x.shape)
+        d = 512 * np.hypot(np.fft.fftfreq(h)[:, None], np.fft.rfftfreq(w)[None, :])
+        cutoff = a / np.sqrt(s)
+        out = np.fft.irfft2(F / (1 + (d / cutoff) ** (2 * order)), s=(h, w))
+        return out[pad:-pad, pad:-pad].astype(np.float32)
+
+    return f
+
+
+def _wiener_local(size=5):
+    # Uzamsal (yerel) Wiener, Lee 1980: pencere varyansı gürültüden büyükse az, küçükse çok yumuşat.
+    def f(x, y, m, s):
+        mean = cv2.blur(x, (size, size))
+        var = np.maximum(cv2.blur(x * x, (size, size)) - mean * mean, 1e-6)
+        gain = np.maximum(var - s * s, 0) / var
+        return mean + gain * (x - mean)
+
+    return f
+
+
+def _adaptive_median(max_size=9, need=3):
+    # Adaptive median'ın maskeli hali: her bozuk piksel, en az `need` sağlam komşu bulunan
+    # en küçük penceredeki SAĞLAM komşuların medyanıyla değişir. Sağlam piksel değişmez.
+    def f(x, y, m, s):
+        out = x.copy()
+        pending = m.copy()
+        r0 = max_size // 2
+        vals = np.pad(np.where(m, np.nan, x), r0, constant_values=np.nan)
+        for k in range(3, max_size + 1, 2):
+            if not pending.any():
+                break
+            r = k // 2
+            win = np.lib.stride_tricks.sliding_window_view(vals[r0 - r : vals.shape[0] - r0 + r, r0 - r : vals.shape[1] - r0 + r], (k, k))
+            idx = np.nonzero(pending)
+            w = win[idx].reshape(len(idx[0]), -1)
+            ok = np.sum(~np.isnan(w), axis=1) >= (need if k < max_size else 1)
+            if ok.any():
+                out[idx[0][ok], idx[1][ok]] = np.nanmedian(w[ok], axis=1)
+                pending[idx[0][ok], idx[1][ok]] = False
+        return out
+
+    return f
+
+
 GAUSS_FIRST = {
     "nlm(0.4)": _nlm(0.4),
     "nlm(0.6)": _nlm(0.6),
@@ -166,6 +230,10 @@ GAUSS_FIRST = {
     "dct": _dct(2.5),
     "bilateral": _bilateral(2.5),
     "gaussian": _gaussian(0.8),
+    "wavelet": _wavelet(1.0),
+    "tv": _tv(0.75),
+    "butterworth": _butterworth(400.0),
+    "wiener_local": _wiener_local(7),
 }
 GAUSS_NEXT = {
     "nlm_guided(0.3)": _nlm_guided(0.3),
@@ -179,5 +247,6 @@ IMPULSE_NEXT = {
     "refill_dct": _refill_dct(40, 25),
     "filled_median": _smooth_filled("median"),
     "filled_bilateral": _smooth_filled("bilateral"),
+    "adapt_median": _adaptive_median(need=1),
 }
 ALL = GAUSS_FIRST | GAUSS_NEXT | IMPULSE_NEXT

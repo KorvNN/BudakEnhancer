@@ -1,17 +1,17 @@
 image,method,noise,seconds,branches
-cameraman,median 3x3,tuz-biber %30,8e-05,
-cameraman,adaptive median,tuz-biber %30,0.02042,
-cameraman,inpaint,tuz-biber %30,0.06702,
-cameraman,Budak,tuz-biber %30,4.53341,4
-cameraman,NLM,sigma=25,0.08128,
-cameraman,BM3D,sigma=25,2.3973,
-cameraman,Budak,sigma=25,4.42206,40
-cameraman,Budak,tuz-biber %30 + sigma=25,12.37477,43
-boat,median 3x3,tuz-biber %30,4e-05,
-boat,adaptive median,tuz-biber %30,0.01594,
-boat,inpaint,tuz-biber %30,0.06524,
-boat,Budak,tuz-biber %30,15.43695,46
-boat,NLM,sigma=25,0.07741,
-boat,BM3D,sigma=25,2.3569,
-boat,Budak,sigma=25,4.33528,40
-boat,Budak,tuz-biber %30 + sigma=25,12.25632,43
+cameraman,median 3x3,tuz-biber %30,4e-05,
+cameraman,adaptive median,tuz-biber %30,0.01561,
+cameraman,inpaint,tuz-biber %30,0.06359,
+cameraman,Budak,tuz-biber %30,3.5769,5
+cameraman,NLM,sigma=25,0.06814,
+cameraman,BM3D,sigma=25,1.95177,
+cameraman,Budak,sigma=25,3.46263,44
+cameraman,Budak,tuz-biber %30 + sigma=25,9.95336,48
+boat,median 3x3,tuz-biber %30,3e-05,
+boat,adaptive median,tuz-biber %30,0.01474,
+boat,inpaint,tuz-biber %30,0.06152,
+boat,Budak,tuz-biber %30,12.1243,55
+boat,NLM,sigma=25,0.07226,
+boat,BM3D,sigma=25,1.95743,
+boat,Budak,sigma=25,3.40871,44
+boat,Budak,tuz-biber %30 + sigma=25,10.6977,48

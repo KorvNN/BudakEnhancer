@@ -3,7 +3,13 @@ name = "budak"
 version = "0.1.0"
 description = "Gürültüyü analiz edip filtre zincirini ağaç aramasıyla seçen görüntü iyileştirme layer'ı"
 requires-python = ">=3.11"
-dependencies = ["numpy", "opencv-python-headless", "scikit-image", "matplotlib"]
+dependencies = [
+    "numpy",
+    "opencv-python-headless",
+    "scikit-image",
+    "matplotlib",
+    "pywavelets>=1.9.0",
+]
 
 [dependency-groups]
 dev = ["pytest"]
