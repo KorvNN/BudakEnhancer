@@ -41,7 +41,7 @@ The noise type decides which group of filters opens; the score picks inside the 
 | **Cleaning** | Gaussian noise is measured (σ > 0) | NLM ×3, DCT, Wavelet, Total Variation, Bilateral, Gaussian, Butterworth low-pass, local Wiener |
 | **Fixers** | after a cleaning filter, levels 2 and 3 | Guided NLM ×2, DCT Wiener, Detail ×2, Flat smoothing |
 
-Strengths follow the measured σ and were tuned on 13 separate photos. We added the textbook filters (Wavelet, TV, Butterworth, local Wiener, adaptive median) to check whether a richer menu helps: TV is picked first on 43 of 68 photos at σ = 50, the other four almost never, and the average result moved by at most 0.02 dB.
+Strengths follow the measured σ and were tuned on 13 separate photos. On Gaussian and mixed noise, NLM, TV and DCT start 394 of the 408 chosen chains. Wavelet, Butterworth and local Wiener start only 3, and adaptive median never beats Refill on salt & pepper.
 
 There is no clean original to compare with, so the score is an estimated error:
 
@@ -117,7 +117,7 @@ The input must be an 8-bit grayscale image.
 
 ```bash
 uv sync --group experiments
-uv run --group experiments python experiments/benchmark.py bsd68   # about 45 minutes
+uv run --group experiments python experiments/benchmark.py bsd68   # about 35 minutes
 uv run --group experiments python experiments/summarize.py bsd68   # summary table
 uv run --group experiments python experiments/figures.py           # charts
 ```
